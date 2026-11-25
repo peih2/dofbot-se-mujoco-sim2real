@@ -126,13 +126,13 @@
                 <geom name="gripper_palm" type="box" pos="0 0 0.032" size="0.024 0.014 0.022" material="arm_dark"/>
 
                 <!-- Parallel Gripper Fingers (TCP center at z = 0.105 from link5 => total l4 = 0.055 + 0.105 = 0.1600 m!) -->
-                <body name="left_finger" pos="-0.021 0 0.056">
-                  <joint name="finger_left" type="slide" axis="1 0 0" range="0.0 0.015" damping="2.5"/>
-                  <geom name="left_jaw" type="box" pos="0 0 0.034" size="0.004 0.010 0.024" material="arm_dark" friction="1.8 0.05 0.005"/>
+                <body name="left_finger" pos="-0.024 0 0.056">
+                  <joint name="finger_left" type="slide" axis="1 0 0" range="-0.006 0.018" damping="1.2"/>
+                  <geom name="left_jaw" type="box" pos="0 0 0.034" size="0.004 0.011 0.024" material="arm_dark" friction="1.15 0.02 0.002"/>
                 </body>
-                <body name="right_finger" pos="0.021 0 0.056">
-                  <joint name="finger_right" type="slide" axis="-1 0 0" range="0.0 0.015" damping="2.5"/>
-                  <geom name="right_jaw" type="box" pos="0 0 0.034" size="0.004 0.010 0.024" material="arm_dark" friction="1.8 0.05 0.005"/>
+                <body name="right_finger" pos="0.024 0 0.056">
+                  <joint name="finger_right" type="slide" axis="-1 0 0" range="-0.006 0.018" damping="1.2"/>
+                  <geom name="right_jaw" type="box" pos="0 0 0.034" size="0.004 0.011 0.024" material="arm_dark" friction="1.15 0.02 0.002"/>
                 </body>
 
                 <!-- Exact Kinematic End-Effector TCP Site at l4 = 0.1600 m (0.055 + 0.105 = 0.160 m) -->
@@ -165,7 +165,7 @@
     <position name="act_j3" joint="joint3" ctrlrange="-1.5708 1.5708" kp="80" kv="7.5"/>
     <position name="act_j4" joint="joint4" ctrlrange="-1.5708 1.5708" kp="65" kv="6.0"/>
     <position name="act_j5" joint="joint5" ctrlrange="-1.5708 3.1416" kp="45" kv="4.0"/>
-    <!-- 0.0 = wide open (40mm gap), 0.0135 = closed firmly on 30mm cube -->
-    <position name="act_gripper" joint="finger_left" ctrlrange="0.0 0.016" kp="95" kv="8.0"/>
+    <!-- -0.005 = wide open (50mm gap), 0.0085 = closed firmly on 30mm cube -->
+    <position name="act_gripper" joint="finger_left" ctrlrange="-0.006 0.018" kp="180" kv="10.0"/>
   </actuator>
 </mujoco>

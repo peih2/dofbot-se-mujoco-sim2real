@@ -147,9 +147,9 @@ class DigitalTwinWorkbench:
     def run_rrt_quintic_pick_and_place(self, gui_pump: bool = True) -> bool:
         cube_p = self.twin.get_cube_pos()
         pre_pick = self.ik.solve([cube_p[0], cube_p[1], 0.068], vertical_grasp=True)
-        grasp_sol = self.ik.solve([cube_p[0], cube_p[1], 0.020], vertical_grasp=True)
+        grasp_sol = self.ik.solve([cube_p[0], cube_p[1], 0.016], vertical_grasp=True)
         pre_place = self.ik.solve([self.goal_xyz[0], self.goal_xyz[1], 0.072], vertical_grasp=True)
-        place_sol = self.ik.solve([self.goal_xyz[0], self.goal_xyz[1], 0.024], vertical_grasp=True)
+        place_sol = self.ik.solve([self.goal_xyz[0], self.goal_xyz[1], 0.016], vertical_grasp=True)
 
         if not (pre_pick.success and grasp_sol.success and pre_place.success and place_sol.success):
             self.status_line = "IK Warning: One of the random poses is occluded by obstacle; press [R] to re-sample."
@@ -180,21 +180,20 @@ class DigitalTwinWorkbench:
         self.path_spheres = self._compute_tcp_trace_spheres(traj_cross.positions_rad, step=2)
 
         stages = [
-            ("1/6 RRT-Connect Approaching Cube", traj_1, 0.0),
-            ("2/6 DLS-IK Vertical Descent (err<0.3mm)", traj_down_pick, 0.0),
-            ("3/6 Lifting Cube Clear of Table", traj_up_pick, 0.0145),
-            (f"4/6 RRT+Quintic Obstacle Avoidance ({rrt_cross_obs.planning_time_ms:.1f}ms)", traj_cross, 0.0145),
-            ("5/6 Precision Placement at Goal", traj_down_place, 0.0145),
-            ("6/6 Releasing & Returning to Observe", traj_retreat, 0.0),
+            ("1/6 RRT-Connect Approaching Cube", traj_1, -0.005),
+            ("2/6 DLS-IK Vertical Descent (err<0.3mm)", traj_down_pick, -0.005),
+            ("3/6 Lifting Cube Clear of Table", traj_up_pick, 0.0085),
+            (f"4/6 RRT+Quintic Obstacle Avoidance ({rrt_cross_obs.planning_time_ms:.1f}ms)", traj_cross, 0.0085),
+            ("5/6 Precision Placement at Goal", traj_down_place, 0.0085),
+            ("6/6 Releasing & Returning to Observe", traj_retreat, -0.005),
         ]
 
         for label, tr, g_ctrl in stages:
             self.status_line = label
-            # 夹爪闭合瞬间执行 25 个物理步稳固接触力
-            if g_ctrl > 0.01:
-                self.twin.step_pd_control(tr.positions_rad[0], gripper_ctrl=g_ctrl, n_substeps=25)
+            if label.startswith("3/6"):
+                self.twin.step_pd_control(tr.positions_rad[0], gripper_ctrl=g_ctrl, n_substeps=85)
             elif label.startswith("6/6"):
-                self.twin.step_pd_control(tr.positions_rad[0], gripper_ctrl=0.0, n_substeps=20)
+                self.twin.step_pd_control(tr.positions_rad[0], gripper_ctrl=-0.005, n_substeps=100)
 
             for idx, q in enumerate(tr.positions_rad):
                 self.twin.step_pd_control(q, gripper_ctrl=g_ctrl, n_substeps=10)

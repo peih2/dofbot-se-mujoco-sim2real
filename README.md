@@ -14,8 +14,6 @@
 
 ![Kinematics & Motion Planning Quantitative Ablation](docs/benchmark_dashboard.png)
 
-![Residual OSC-PPO Learning Curve](docs/rl_training_curve.png)
-
 ## 核心量化指标（实测消融结果）
 
 | 模块维度 | 对比基线 (Baseline) | 本项目方法 (Ours) | 实测提升 / 核心指标 |
