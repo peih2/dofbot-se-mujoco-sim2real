@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+
+# IDE & OS
+.idea/
+.DS_Store
+Thumbs.db
+
+# Temp logs
+tensorboard_logs/
+*.tmp

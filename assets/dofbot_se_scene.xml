@@ -1,0 +1,171 @@
+<mujoco model="yahboom_dofbot_se_sim2real">
+  <!--
+    Yahboom DOFBOT-SE 6-DOF Visual Robotic Arm — Dimension-Accurate MJCF Digital Twin
+    =================================================================================
+    Coordinate convention (matches real DOFBOT-SE IK frame, in meters):
+      +X : Right (from robot's perspective)
+      +Y : Forward (toward workspace table)
+      +Z : Upward (table surface Z = 0.0)
+
+    Exact Kinematic Link Lengths:
+      - Base to Joint 2 (Shoulder) : 0.1050 m (105.0 mm)
+      - Link 2 (Upper arm 2 -> 3)  : 0.08285 m (82.85 mm)
+      - Link 3 (Forearm   3 -> 4)  : 0.08285 m (82.85 mm)
+      - Link 4 + Wrist + TCP (4->TCP): 0.1600 m (160.0 mm)
+
+    Joint Zero Convention:
+      q = [0, 0, 0, 0, 0] corresponds to upright neutral servo pose [90, 90, 90, 90, 90] deg!
+      - j1 (axis 0 0 1)  : +q1 rotates counter-clockwise (+Y -> -X), matching (s1 - 90) deg
+      - j2 (axis 1 0 0)  : +q2 pitches forward (+Z -> +Y) when axis=(-1, 0, 0), so we set axis="-1 0 0"
+                           such that q2 = radians(90 - s2) pitches arm forward toward +Y!
+      - j3 (axis -1 0 0) : q3 = radians(90 - s3) pitches forearm forward toward +Y!
+      - j4 (axis -1 0 0) : q4 = radians(90 - s4) pitches wrist forward/downward!
+      - j5 (axis 0 0 1)  : q5 = radians(s5 - 90) rolls gripper around local wrist Z axis!
+  -->
+  <compiler angle="radian" coordinate="local" inertiafromgeom="true"/>
+  <option timestep="0.002" gravity="0 0 -9.81" integrator="implicitfast" cone="elliptic" impratio="5"/>
+
+  <visual>
+    <headlight diffuse="0.55 0.55 0.58" ambient="0.28 0.30 0.34" specular="0.3 0.3 0.3"/>
+    <rgba haze="0.14 0.16 0.20 1"/>
+    <global offwidth="1280" offheight="720" azimuth="135" elevation="-26"/>
+  </visual>
+
+  <asset>
+    <texture type="skybox" builtin="gradient" rgb1="0.16 0.20 0.28" rgb2="0.06 0.08 0.12" width="512" height="512"/>
+    <texture name="grid_tex" type="2d" builtin="checker" rgb1="0.88 0.90 0.92" rgb2="0.80 0.83 0.86" width="512" height="512" mark="edge" markrgb="0.72 0.75 0.79"/>
+    <material name="table_mat" texture="grid_tex" texrepeat="8 8" reflectance="0.06" shininess="0.2"/>
+    <material name="arm_green" rgba="0.14 0.62 0.36 1" shininess="0.45" specular="0.35"/>
+    <material name="arm_dark" rgba="0.18 0.20 0.24 1" shininess="0.35" specular="0.30"/>
+    <material name="servo_blue" rgba="0.15 0.36 0.68 1" shininess="0.4"/>
+    <material name="cam_black" rgba="0.10 0.11 0.13 1" shininess="0.6"/>
+    <material name="obs_mat" rgba="0.92 0.38 0.15 0.92" shininess="0.3"/>
+  </asset>
+
+  <default>
+    <joint armature="0.015" damping="1.2" limited="true"/>
+    <geom condim="4" friction="1.1 0.02 0.002" solref="0.012 1" solimp="0.92 0.97 0.001"/>
+    <position kp="65" kv="6.5"/>
+  </default>
+
+  <worldbody>
+    <light directional="true" pos="0.1 0.2 1.4" dir="-0.1 -0.15 -1.0" diffuse="0.75 0.75 0.75" specular="0.25 0.25 0.25" castshadow="true"/>
+    <light pos="-0.35 0.45 0.95" dir="0.3 -0.2 -0.85" diffuse="0.35 0.38 0.42" castshadow="false"/>
+
+    <!-- External Digital-Twin Overview Cameras -->
+    <camera name="overview_cam" pos="0.34 -0.16 0.36" xyaxes="0.52 0.85 0 -0.45 0.27 0.85" fovy="46"/>
+    <camera name="front_side_cam" pos="-0.36 0.06 0.30" xyaxes="0.25 -0.97 0 0.42 0.11 0.90" fovy="46"/>
+    <camera name="topdown_cam" pos="0.0 0.19 0.56" xyaxes="1 0 0 0 1 0" fovy="42"/>
+
+    <!-- Workspace Table Plane (Z = 0) -->
+    <geom name="table_floor" type="plane" pos="0 0 0" size="0.65 0.65 0.02" material="table_mat"/>
+
+    <!-- Visual Target Marker Ring (mocap, non-colliding) -->
+    <body name="goal_marker" mocap="true" pos="0.07 0.20 0.015">
+      <geom name="goal_ring" type="cylinder" size="0.022 0.0015" rgba="0.10 0.88 0.45 0.65" contype="0" conaffinity="0"/>
+      <site name="goal_site" pos="0 0 0" size="0.008" rgba="0.1 0.95 0.4 0.9"/>
+    </body>
+
+    <!-- Movable 3D Obstacle Cylinder (mocap so Vision / User / RL Domain Randomization can reposition live!) -->
+    <body name="obstacle_body" mocap="true" pos="0.0 0.185 0.055">
+      <geom name="obstacle_geom" type="cylinder" size="0.024 0.055" material="obs_mat"/>
+    </body>
+
+    <!-- Graspable 30mm Target Wooden Cube (freejoint rigid body with full 6-DOF contact physics!) -->
+    <body name="target_cube" pos="-0.065 0.195 0.016">
+      <freejoint name="cube_freejoint"/>
+      <geom name="target_cube_geom" type="box" size="0.015 0.015 0.015" mass="0.028" rgba="0.90 0.18 0.20 1" friction="1.35 0.03 0.003"/>
+      <!-- White ArUco-like top patch so virtual camera distinguishes top face cleanly -->
+      <geom name="target_cube_top" type="box" pos="0 0 0.0151" size="0.010 0.010 0.0004" mass="0.0005" rgba="0.96 0.96 0.96 1" contype="0" conaffinity="0"/>
+    </body>
+
+    <!-- Secondary Reference Blue Cube -->
+    <body name="second_cube" pos="0.085 0.205 0.016">
+      <freejoint name="cube2_freejoint"/>
+      <geom name="second_cube_geom" type="box" size="0.015 0.015 0.015" mass="0.028" rgba="0.16 0.45 0.92 1" friction="1.35 0.03 0.003"/>
+    </body>
+
+    <!-- ==================== DOFBOT-SE 6-DOF ROBOTIC ARM ==================== -->
+    <body name="base_link" pos="0 0 0">
+      <geom name="base_plate" type="box" pos="0 0 0.018" size="0.055 0.065 0.018" material="arm_dark"/>
+      <geom name="base_pedestal" type="cylinder" pos="0 0 0.052" size="0.034 0.018" material="arm_green"/>
+
+      <!-- Joint 1: Base Yaw (z-axis, range -90°..+90° => s1 0..180°) -->
+      <body name="link1_turret" pos="0 0 0.070">
+        <joint name="joint1" type="hinge" axis="0 0 1" range="-1.5708 1.5708"/>
+        <geom name="turret_geom" type="cylinder" pos="0 0 0.018" size="0.028 0.018" material="arm_green"/>
+        <geom name="shoulder_bracket" type="box" pos="0 0 0.035" size="0.022 0.018 0.014" material="servo_blue"/>
+
+        <!-- Joint 2: Shoulder Pitch at Z = 0.1050 m (0.070 + 0.035 = 0.105 m) -->
+        <body name="link2_upper" pos="0 0 0.035">
+          <joint name="joint2" type="hinge" axis="-1 0 0" range="-1.5708 1.5708"/>
+          <geom name="link2_geom" type="capsule" fromto="0 0 0 0 0 0.08285" size="0.014" material="arm_green"/>
+
+          <!-- Joint 3: Elbow Pitch (length l2 = 0.08285 m) -->
+          <body name="link3_forearm" pos="0 0 0.08285">
+            <joint name="joint3" type="hinge" axis="-1 0 0" range="-1.5708 1.5708"/>
+            <geom name="elbow_servo" type="box" pos="0 0 0" size="0.019 0.015 0.014" material="servo_blue"/>
+            <geom name="link3_geom" type="capsule" fromto="0 0 0 0 0 0.08285" size="0.013" material="arm_green"/>
+
+            <!-- Joint 4: Wrist Pitch (length l3 = 0.08285 m) -->
+            <body name="link4_wrist_pitch" pos="0 0 0.08285">
+              <joint name="joint4" type="hinge" axis="-1 0 0" range="-1.5708 1.5708"/>
+              <geom name="wrist_servo" type="box" pos="0 0 0.018" size="0.018 0.015 0.018" material="servo_blue"/>
+
+              <!-- Eye-in-Hand USB Camera Module (mounted on wrist bracket looking along gripper +Z axis!) -->
+              <body name="eye_in_hand_cam_mount" pos="0 -0.034 0.052">
+                <geom name="usb_cam_box" type="box" size="0.016 0.010 0.014" material="cam_black" contype="0" conaffinity="0"/>
+                <!-- In MuJoCo camera looks along its local -Z axis! To look toward +Z of link4 (toward TCP/table),
+                     we set xyaxes="1 0 0 0 -1 0" so local -Z points along +Z_link4! -->
+                <camera name="eye_in_hand_cam" pos="0 -0.005 0.012" xyaxes="1 0 0 0 -1 0" fovy="58"/>
+              </body>
+
+              <!-- Joint 5: Wrist Roll along forearm/gripper axis (s5: 0..270°, neutral 90° => range -1.57..+3.14 rad) -->
+              <body name="link5_wrist_roll" pos="0 0 0.055">
+                <joint name="joint5" type="hinge" axis="0 0 1" range="-1.5708 3.1416"/>
+                <geom name="gripper_palm" type="box" pos="0 0 0.032" size="0.024 0.014 0.022" material="arm_dark"/>
+
+                <!-- Parallel Gripper Fingers (TCP center at z = 0.105 from link5 => total l4 = 0.055 + 0.105 = 0.1600 m!) -->
+                <body name="left_finger" pos="-0.021 0 0.056">
+                  <joint name="finger_left" type="slide" axis="1 0 0" range="0.0 0.015" damping="2.5"/>
+                  <geom name="left_jaw" type="box" pos="0 0 0.034" size="0.004 0.010 0.024" material="arm_dark" friction="1.8 0.05 0.005"/>
+                </body>
+                <body name="right_finger" pos="0.021 0 0.056">
+                  <joint name="finger_right" type="slide" axis="-1 0 0" range="0.0 0.015" damping="2.5"/>
+                  <geom name="right_jaw" type="box" pos="0 0 0.034" size="0.004 0.010 0.024" material="arm_dark" friction="1.8 0.05 0.005"/>
+                </body>
+
+                <!-- Exact Kinematic End-Effector TCP Site at l4 = 0.1600 m (0.055 + 0.105 = 0.160 m) -->
+                <site name="tcp_site" pos="0 0 0.105" size="0.006" rgba="0.0 0.95 1.0 0.9"/>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+
+  <!-- Exclude internal servo-bracket overlaps between grandparent/sibling links -->
+  <contact>
+    <exclude body1="base_link" body2="link2_upper"/>
+    <exclude body1="link1_turret" body2="link3_forearm"/>
+    <exclude body1="link2_upper" body2="link4_wrist_pitch"/>
+    <exclude body1="link3_forearm" body2="link5_wrist_roll"/>
+    <exclude body1="left_finger" body2="right_finger"/>
+  </contact>
+
+  <!-- Equality constraint coupling symmetric left & right gripper fingers -->
+  <equality>
+    <joint joint1="finger_left" joint2="finger_right" polycoef="0 1 0 0 0"/>
+  </equality>
+
+  <actuator>
+    <position name="act_j1" joint="joint1" ctrlrange="-1.5708 1.5708" kp="75" kv="7.0"/>
+    <position name="act_j2" joint="joint2" ctrlrange="-1.5708 1.5708" kp="85" kv="8.0"/>
+    <position name="act_j3" joint="joint3" ctrlrange="-1.5708 1.5708" kp="80" kv="7.5"/>
+    <position name="act_j4" joint="joint4" ctrlrange="-1.5708 1.5708" kp="65" kv="6.0"/>
+    <position name="act_j5" joint="joint5" ctrlrange="-1.5708 3.1416" kp="45" kv="4.0"/>
+    <!-- 0.0 = wide open (40mm gap), 0.0135 = closed firmly on 30mm cube -->
+    <position name="act_gripper" joint="finger_left" ctrlrange="0.0 0.016" kp="95" kv="8.0"/>
+  </actuator>
+</mujoco>

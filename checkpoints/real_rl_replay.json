@@ -1,0 +1,21 @@
+[
+  {
+    "episode": 1,
+    "state_4d": [
+      -0.301,
+      -0.1561,
+      0.06,
+      0.5983
+    ],
+    "action_mm_4d": [
+      0.67,
+      -2.264,
+      1.675,
+      2.09
+    ],
+    "grasp_success": false,
+    "place_error_mm": 25.0,
+    "reward": -2.0,
+    "is_hindsight": false
+  }
+]

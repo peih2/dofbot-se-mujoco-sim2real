@@ -1,0 +1,17 @@
+{
+  "port": "COM6",
+  "camera_index": 1,
+  "base_to_paper_bottom_mm": 120.0,
+  "base_align_x_mm": 130.0,
+  "page_height_mm": 210.0,
+  "real_offset_xyz_m": [0.040, -0.020, 0.015],
+  "gripper_open_deg": 35,
+  "gripper_close_deg": 134,
+  "observe_servos_deg": [86, 116, 0, 1, 91, 49],
+  "manual_ref_corners": [
+    [63.2, 9.11],
+    [570.24, 9.91],
+    [634.54, 529.82],
+    [-3.4, 526.16]
+  ]
+}

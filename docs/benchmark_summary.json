@@ -1,0 +1,20 @@
+{
+  "ik_benchmark_n": 60,
+  "dls_ik_rmse_mm": 0.255,
+  "dls_ik_mean_iters": 8.0,
+  "servo_1deg_quantized_rmse_mm": 2.77,
+  "rrt_trials": 40,
+  "direct_line_collision_rate_pct": 100.0,
+  "rrt_connect_success_rate_pct": 100.0,
+  "rrt_mean_time_ms": 30.65,
+  "raw_rrt_path_rad": 1.978,
+  "shortcut_pruned_path_rad": 1.59,
+  "shortcut_path_reduction_pct": 19.6,
+  "linear_rms_jerk_rad_s3": 713.3,
+  "quintic_rms_jerk_rad_s3": 85.6,
+  "jerk_reduction_pct": 88.0,
+  "peak_acc_reduction_pct": 83.9,
+  "rl_nominal_baseline_success_pct": 0.0,
+  "rl_nominal_baseline_collision_pct": 100.0,
+  "rl_residual_osc_ppo_40k_success_pct": 66.7
+}
